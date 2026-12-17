@@ -15,11 +15,12 @@
  * limitations under the License.
  */
 
-import { defineComponent, watch } from 'vue'
+import { computed, defineComponent, watch, watchEffect } from 'vue'
 import {
   NConfigProvider,
   NMessageProvider,
   NDialogProvider,
+  darkTheme,
   dateZhCN,
   dateEnUS,
   zhCN,
@@ -27,6 +28,7 @@ import {
 } from 'naive-ui'
 import { useSettingStore } from '@/store/setting'
 import { useI18n } from 'vue-i18n'
+import { branding } from '@/utils/branding'
 
 const App = defineComponent({
   setup() {
@@ -41,11 +43,22 @@ const App = defineComponent({
       }
     )
 
-    const themeOverrides = {
-      common: {
-        primaryColor: settingStore.primaryColor
+    watchEffect(() => {
+      document.documentElement.dataset.theme = settingStore.theme
+    })
+
+    const themeOverrides = computed(() => {
+      const t = branding.token
+      const common: Record<string, string> = {
+        primaryColor: t.colorPrimary || settingStore.primaryColor
       }
-    }
+      if (t.colorInfo) common.infoColor = t.colorInfo
+      if (t.colorSuccess) common.successColor = t.colorSuccess
+      if (t.colorWarning) common.warningColor = t.colorWarning
+      if (t.colorError) common.errorColor = t.colorError
+      if (t.fontFamily) common.fontFamily = t.fontFamily
+      return { common }
+    })
     return {
       settingStore,
       themeOverrides
@@ -56,6 +69,7 @@ const App = defineComponent({
       <NConfigProvider
         date-locale={this.settingStore.getLocales === 'zh_CN' ? dateZhCN : dateEnUS}
         locale={this.settingStore.getLocales === 'zh_CN' ? zhCN : enUS}
+        theme={this.settingStore.theme === 'dark' ? darkTheme : null}
         themeOverrides={this.themeOverrides}
       >
         <NMessageProvider>
